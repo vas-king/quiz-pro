@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Subscription | ExamPro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #388ABA;
+            --primary-hover: #2d6e95;
+            --bg-dark: #050505;
+            --card-bg: #111111;
+            --border: #222222;
+            --text-main: #ffffff;
+            --text-dim: #a1a1aa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body { 
+            background-color: var(--bg-dark); 
+            color: var(--text-main); 
+            height: 100vh; 
+            width: 100vw;
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            background: radial-gradient(circle at center, #111114 0%, #050505 100%);
+            overflow: hidden;
+        }
+
+        .payment-card {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .price { font-size: 3rem; font-weight: 800; color: var(--primary); margin: 20px 0; }
+        .price span { font-size: 1rem; color: var(--text-dim); }
+
+        .id-box {
+            background: #000;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px dashed #333;
+            margin: 20px 0;
+        }
+
+        .id-label { font-size: 0.7rem; color: #666; text-transform: uppercase; margin-bottom: 5px; }
+        #display-id { color: var(--primary); font-family: monospace; word-break: break-all; font-size: 0.9rem; }
+
+        .contact-info {
+            text-align: left;
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border: 1px solid #222;
+        }
+
+        .btn-pay {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-pay:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn-pay:disabled { background: #444; cursor: not-allowed; }
+
+        .copy-btn {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-size: 0.7rem;
+            cursor: pointer;
+            margin-top: 8px;
+            text-decoration: underline;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <div class="payment-card" id="main-card">
+        <i class="fas fa-crown" style="font-size: 2.5rem; color: gold; margin-bottom: 10px;"></i>
+        <h1>Upgrade to Pro</h1>
+        <p style="color: var(--text-dim); font-size: 0.9rem;">Access all premium entrance exams</p>
+
+        <div class="price">200<span> ETB</span></div>
+
+        <div class="id-box">
+            <p class="id-label">Your Unique Reference ID</p>
+            <h4 id="display-id">Loading...</h4>
+            <button class="copy-btn" onclick="copyID()"><i class="fas fa-copy"></i> Copy ID</button>
+        </div>
+
+        <div class="contact-info">
+            <p style="font-size: 0.85rem; margin-bottom: 10px;">
+                <i class="fas fa-university" style="color: var(--primary); width: 20px;"></i> Pay via CBE or Telebirr
+            </p>
+            <p style="font-size: 0.85rem;">
+                <i class="fab fa-telegram" style="color: #0088cc; width: 20px;"></i> Send Receipt + ID to: 
+                <b style="color: var(--primary); margin-left: 5px;">@kida.s</b>
+            </p>
+        </div>
+
+        <button class="btn-pay" id="submit-btn" onclick="processPayment()">I Have Sent the Receipt</button>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const supabaseUrl = 'https://pieglcdgyzaxpcqecmor.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpZWdsY2RneXpheHBjcWVjbW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1Mzc3MzQsImV4cCI6MjA4NzExMzczNH0.TA5IAr1q0bfjq8H3tvJt9LNKOwwuirmHyLbnt5dtnrk';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = urlParams.get('id');
+
+        // Display ID on load
+        if (userId) {
+            document.getElementById('display-id').innerText = userId;
+        } else {
+            document.getElementById('display-id').innerText = "ID NOT FOUND";
+        }
+
+        // --- 2. COPY FUNCTION ---
+        function copyID() {
+            if (!userId) return;
+            navigator.clipboard.writeText(userId);
+            alert("Reference ID copied!");
+        }
+
+        // --- 3. SUBMIT PAYMENT REQUEST ---
+        async function processPayment() {
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+            // Mark status as 'pending' in Supabase
+            const { error } = await _supabase
+                .from('profiles')
+                .update({ subscription_status: 'pending' })
+                .eq('id', userId);
+
+            if (error) {
+                alert("Error: " + error.message);
+                btn.disabled = false;
+                btn.innerText = "Try Again";
+            } else {
+                showWaitingScreen();
+                startCheckingStatus();
+            }
+        }
+
+        // --- 4. SHOW THE WAITING UI ---
+        function showWaitingScreen() {
+            document.getElementById('main-card').innerHTML = `
+                <i class="fas fa-history" style="font-size: 3rem; color: #f59e0b; margin-bottom: 20px;"></i>
+                <h2>Verification Pending</h2>
+                <p style="color: #a1a1aa; font-size: 0.9rem; margin-bottom: 20px;">
+                    We are verifying payment for ID:<br>
+                    <span style="color: var(--primary); font-family: monospace; font-size: 0.8rem;">${userId}</span>
+                </p>
+                <div style="background: #000; padding: 25px; border-radius: 16px; border: 1px solid #222;">
+                    <p style="font-size: 0.85rem; color: #eee;">Waiting for <b>@kida.s</b> to approve</p>
+                    <p style="font-size: 0.7rem; color: #555; margin-top: 5px;">Estimated wait: 2 - 10 Hours</p>
+                    <div style="margin-top: 20px;"><i class="fas fa-circle-notch fa-spin" style="color: var(--primary);"></i></div>
+                </div>
+                <p style="margin-top: 25px; font-size: 0.75rem; color: #444;">Your dashboard will open automatically.</p>
+            `;
+        }
+
+        // --- 5. AUTOMATIC CHECKING ---
+        function startCheckingStatus() {
+            // Check Supabase every 10 seconds
+            const interval = setInterval(async () => {
+                const { data, error } = await _supabase
+                    .from('profiles')
+                    .select('subscription_status')
+                    .eq('id', userId)
+                    .single();
+
+                if (data && data.subscription_status === 'active') {
+                    clearInterval(interval);
+                    window.location.href = "dashboard.html"; // Redirect to dashboard
+                }
+            }, 10000); 
+        }
+    </script>
+</body>
+</html>

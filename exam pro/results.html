@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Results | ExamPro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #388ABA;
+            --bg-body: #050505;
+            --bg-card: #111111;
+            --border: #222222;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --text-main: #ffffff;
+            --text-dim: #888;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-main); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+
+        .results-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .score-circle {
+            width: 150px; height: 150px; border-radius: 50%; border: 8px solid var(--border);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin: 30px auto; position: relative;
+        }
+
+        .score-value { font-size: 3rem; font-weight: 800; color: var(--primary); }
+        .score-label { font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; }
+
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px; }
+        .stat-box { background: #1a1a1a; padding: 15px; border-radius: 12px; border: 1px solid var(--border); }
+        .stat-val { font-weight: 700; color: var(--text-main); font-size: 1.2rem; }
+        .stat-lab { font-size: 0.7rem; color: var(--text-dim); }
+
+        .btn-action {
+            display: block; width: 100%; padding: 15px; border-radius: 12px;
+            font-weight: 700; cursor: pointer; border: none; transition: 0.3s; margin-bottom: 10px;
+            text-decoration: none; text-align: center;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(56, 138, 186, 0.3); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-dim); }
+
+        /* Save Indicator */
+        #save-loader { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 15px; display: block; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <div class="results-card">
+        <h1 id="status-title">Exam Completed!</h1>
+        <p style="color: var(--text-dim); margin-top: 10px;" id="subject-name">Subject Mock Exam</p>
+
+        <div class="score-circle" id="circle-border">
+            <span class="score-label">Score</span>
+            <span class="score-value" id="final-score">0</span>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-lab">Accuracy</div>
+                <div class="stat-val" id="accuracy">0%</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-lab">Total Questions</div>
+                <div class="stat-val" id="total-q">0</div>
+            </div>
+        </div>
+
+        <span id="save-loader"><i class="fas fa-sync fa-spin"></i> Syncing with dashboard...</span>
+
+        <a href="dashboard.html" class="btn-action btn-primary">Return to Dashboard</a>
+        <button onclick="window.print()" class="btn-action btn-outline">Save as PDF</button>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://pieglcdgyzaxpcqecmor.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpZWdsY2RneXpheHBjcWVjbW9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1Mzc3MzQsImV4cCI6MjA4NzExMzczNH0.TA5IAr1q0bfjq8H3tvJt9LNKOwwuirmHyLbnt5dtnrk';
+        const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        async function loadResults() {
+            // 1. Get data from URL
+            const params = new URLSearchParams(window.location.search);
+            const score = parseInt(params.get('score')) || 0;
+            const total = parseInt(params.get('total')) || 0;
+            const subject = params.get('subject') || 'Exam';
+            const accuracy = total > 0 ? Math.round((score / total) * 100) : 0;
+
+            // 2. Update UI (Visuals)
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('total-q').innerText = total;
+            document.getElementById('accuracy').innerText = accuracy + "%";
+            document.getElementById('subject-name').innerText = subject + " Mock Exam";
+
+            if (accuracy >= 75) {
+                document.getElementById('circle-border').style.borderColor = 'var(--success)';
+                document.getElementById('status-title').innerText = "Excellent Work!";
+            } else if (accuracy < 50) {
+                document.getElementById('circle-border').style.borderColor = 'var(--error)';
+                document.getElementById('status-title').innerText = "Keep Practicing!";
+            }
+
+            // 3. Save to Supabase (Background)
+            try {
+                const { data: { user } } = await _supabase.auth.getUser();
+                if (user) {
+                    const { error } = await _supabase.from('exam_results').insert([
+                        { 
+                            user_id: user.id, 
+                            subject: subject, 
+                            score: score, 
+                            total_questions: total,
+                            accuracy: accuracy, // Adding accuracy column to help dashboard
+                            created_at: new Date()
+                        }
+                    ]);
+                    
+                    if (error) throw error;
+                    
+                    // Success indicator
+                    document.getElementById('save-loader').innerHTML = '<i class="fas fa-check-circle" style="color:var(--success)"></i> Progress Saved';
+                }
+            } catch (err) {
+                console.error("Save Error:", err.message);
+                document.getElementById('save-loader').innerText = "Offline: Progress not synced.";
+            }
+        }
+
+        window.onload = loadResults;
+    </script>
+</body>
+</html>
